@@ -30,8 +30,8 @@ namespace vcl::apple {
  *   nativeView() (e.g. in a SwiftUI `NSViewRepresentable`).
  * - Alone: if nobody has placed the view, show() opens a window for it.
  *
- * It paints when it is asked to (by update() or a new size), at the next
- * refresh of the display, and only if the view can be seen.
+ * It paints when it is asked to (by update(), an input event or a new size), at
+ * the next refresh of the display, and only if the view can be seen.
  *
  * A window closed by the user is only hidden: show() opens it again.
  *
@@ -125,6 +125,69 @@ private:
     }
 
     void onViewPaint() override { DerivedRenderApp::WM::paint(derived()); }
+
+    void onViewKeyPress(Key::Enum key, const KeyModifiers& modifiers) override
+    {
+        DerivedRenderApp::WM::setModifiers(derived(), modifiers);
+        DerivedRenderApp::WM::keyPress(derived(), key);
+        update();
+    }
+
+    void onViewKeyRelease(Key::Enum key, const KeyModifiers& modifiers) override
+    {
+        DerivedRenderApp::WM::setModifiers(derived(), modifiers);
+        DerivedRenderApp::WM::keyRelease(derived(), key);
+        update();
+    }
+
+    void onViewMouseMove(double x, double y, const KeyModifiers& modifiers)
+        override
+    {
+        DerivedRenderApp::WM::setModifiers(derived(), modifiers);
+        DerivedRenderApp::WM::mouseMove(derived(), x, y);
+        update();
+    }
+
+    void onViewMousePress(
+        MouseButton::Enum   button,
+        double              x,
+        double              y,
+        const KeyModifiers& modifiers) override
+    {
+        DerivedRenderApp::WM::setModifiers(derived(), modifiers);
+        DerivedRenderApp::WM::mousePress(derived(), button, x, y);
+        update();
+    }
+
+    void onViewMouseRelease(
+        MouseButton::Enum   button,
+        double              x,
+        double              y,
+        const KeyModifiers& modifiers) override
+    {
+        DerivedRenderApp::WM::setModifiers(derived(), modifiers);
+        DerivedRenderApp::WM::mouseRelease(derived(), button, x, y);
+        update();
+    }
+
+    void onViewMouseDoubleClick(
+        MouseButton::Enum   button,
+        double              x,
+        double              y,
+        const KeyModifiers& modifiers) override
+    {
+        DerivedRenderApp::WM::setModifiers(derived(), modifiers);
+        DerivedRenderApp::WM::mouseDoubleClick(derived(), button, x, y);
+        update();
+    }
+
+    void onViewMouseScroll(double x, double y, const KeyModifiers& modifiers)
+        override
+    {
+        DerivedRenderApp::WM::setModifiers(derived(), modifiers);
+        DerivedRenderApp::WM::mouseScroll(derived(), x, y);
+        update();
+    }
 
     auto* derived() { return static_cast<DerivedRenderApp*>(this); }
 };

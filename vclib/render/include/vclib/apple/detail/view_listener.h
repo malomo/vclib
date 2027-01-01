@@ -8,6 +8,8 @@
 #ifndef VCL_APPLE_DETAIL_VIEW_LISTENER_H
 #define VCL_APPLE_DETAIL_VIEW_LISTENER_H
 
+#include <vclib/render/input.h>
+
 #include <vclib/base.h>
 
 namespace vcl::apple::detail {
@@ -15,8 +17,9 @@ namespace vcl::apple::detail {
 /**
  * @brief Receives the events of a View.
  *
- * The sizes are in pixels. The functions are called in the main thread, never
- * before the constructor of the View has returned.
+ * Sizes and positions are in pixels, the positions from the top left corner of
+ * the view. The functions are called in the main thread, never before the
+ * constructor of the View has returned.
  */
 class ViewListener
 {
@@ -26,6 +29,42 @@ public:
     virtual void onViewResize(uint width, uint height) = 0;
 
     virtual void onViewPaint() = 0;
+
+    virtual void onViewKeyPress(
+        Key::Enum           key,
+        const KeyModifiers& modifiers) = 0;
+
+    virtual void onViewKeyRelease(
+        Key::Enum           key,
+        const KeyModifiers& modifiers) = 0;
+
+    virtual void onViewMouseMove(
+        double              x,
+        double              y,
+        const KeyModifiers& modifiers) = 0;
+
+    virtual void onViewMousePress(
+        MouseButton::Enum   button,
+        double              x,
+        double              y,
+        const KeyModifiers& modifiers) = 0;
+
+    virtual void onViewMouseRelease(
+        MouseButton::Enum   button,
+        double              x,
+        double              y,
+        const KeyModifiers& modifiers) = 0;
+
+    virtual void onViewMouseDoubleClick(
+        MouseButton::Enum   button,
+        double              x,
+        double              y,
+        const KeyModifiers& modifiers) = 0;
+
+    virtual void onViewMouseScroll(
+        double              x,
+        double              y,
+        const KeyModifiers& modifiers) = 0;
 };
 
 } // namespace vcl::apple::detail

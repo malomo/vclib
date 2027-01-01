@@ -7,12 +7,15 @@
 
 #include <vclib/apple/detail/view.h>
 
+#include "input.h"
+
 #include <vclib/space/core/point.h>
 
 #import <AppKit/AppKit.h>
 #import <QuartzCore/QuartzCore.h>
 
 #include <cmath>
+#include <set>
 
 using namespace vcl;
 using namespace vcl::apple::detail;
@@ -34,8 +37,10 @@ using namespace vcl::apple::detail;
 @end
 
 @implementation VCLRenderView {
-    CADisplayLink* _displayLink;
-    BOOL           _paintRequested;
+    CADisplayLink*      _displayLink;
+    BOOL                _paintRequested;
+    id                  _keyUpMonitor;
+    std::set<Key::Enum> _keysDown;
 }
 
 - (instancetype)initWithFrame:(NSRect)frame
@@ -52,6 +57,31 @@ using namespace vcl::apple::detail;
     [_displayLink addToRunLoop:NSRunLoop.mainRunLoop
                        forMode:NSRunLoopCommonModes];
 
+    [self addTrackingArea:[[NSTrackingArea alloc]
+                              initWithRect:NSZeroRect
+                                   options:NSTrackingMouseMoved |
+                                           NSTrackingActiveInKeyWindow |
+                                           NSTrackingInVisibleRect
+                                     owner:self
+                                  userInfo:nil]];
+
+    // AppKit does not send to the window the release of a key while Command is
+    // down
+    __weak VCLRenderView* view = self;
+    _keyUpMonitor =
+        [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyUp
+                                              handler:^(NSEvent* event) {
+                                                if (event.modifierFlags &
+                                                    NSEventModifierFlagCommand)
+                                                    [view keyUp:event];
+                                                return event;
+                                              }];
+
+    [NSNotificationCenter.defaultCenter
+        addObserver:self
+           selector:@selector(windowDidResignKey:)
+               name:NSWindowDidResignKeyNotification
+             object:nil];
     [NSNotificationCenter.defaultCenter
         addObserver:self
            selector:@selector(windowDidChangeOcclusionState:)
@@ -65,6 +95,7 @@ using namespace vcl::apple::detail;
 {
     _listener = nullptr;
     [_displayLink invalidate];
+    [NSEvent removeMonitor:_keyUpMonitor];
 }
 
 - (CALayer*)makeBackingLayer
@@ -73,6 +104,12 @@ using namespace vcl::apple::detail;
 }
 
 - (BOOL)isOpaque
+{
+    return YES;
+}
+
+// the origin is the top left corner
+- (BOOL)isFlipped
 {
     return YES;
 }
@@ -168,6 +205,177 @@ using namespace vcl::apple::detail;
 
     _paintRequested = NO;
     _listener->onViewPaint();
+}
+
+/* Mouse */
+
+- (Point2d)positionOfEvent:(NSEvent*)event
+{
+    const NSPoint p = [self convertPoint:event.locationInWindow fromView:nil];
+    return Point2d(p.x, p.y) * self.scale;
+}
+
+- (void)sendMouseMove:(NSEvent*)event
+{
+    const Point2d p = [self positionOfEvent:event];
+    if (_listener != nullptr)
+        _listener->onViewMouseMove(p.x(), p.y(), modifiersFromEvent(event));
+}
+
+- (void)sendMouseDown:(NSEvent*)event button:(MouseButton::Enum)button
+{
+    if (_listener == nullptr)
+        return;
+
+    const Point2d      p         = [self positionOfEvent:event];
+    const KeyModifiers modifiers = modifiersFromEvent(event);
+    if (event.clickCount > 0 && event.clickCount % 2 == 0)
+        _listener->onViewMouseDoubleClick(button, p.x(), p.y(), modifiers);
+    else
+        _listener->onViewMousePress(button, p.x(), p.y(), modifiers);
+}
+
+- (void)sendMouseUp:(NSEvent*)event button:(MouseButton::Enum)button
+{
+    const Point2d p = [self positionOfEvent:event];
+    if (_listener != nullptr)
+        _listener->onViewMouseRelease(
+            button, p.x(), p.y(), modifiersFromEvent(event));
+}
+
+- (void)mouseMoved:(NSEvent*)event
+{
+    [self sendMouseMove:event];
+}
+
+- (void)mouseDown:(NSEvent*)event
+{
+    [self sendMouseDown:event button:MouseButton::LEFT];
+}
+
+- (void)mouseDragged:(NSEvent*)event
+{
+    [self sendMouseMove:event];
+}
+
+- (void)mouseUp:(NSEvent*)event
+{
+    [self sendMouseUp:event button:MouseButton::LEFT];
+}
+
+- (void)rightMouseDown:(NSEvent*)event
+{
+    [self sendMouseDown:event button:MouseButton::RIGHT];
+}
+
+- (void)rightMouseDragged:(NSEvent*)event
+{
+    [self sendMouseMove:event];
+}
+
+- (void)rightMouseUp:(NSEvent*)event
+{
+    [self sendMouseUp:event button:MouseButton::RIGHT];
+}
+
+- (void)otherMouseDown:(NSEvent*)event
+{
+    [self sendMouseDown:event button:otherButton(event)];
+}
+
+- (void)otherMouseDragged:(NSEvent*)event
+{
+    [self sendMouseMove:event];
+}
+
+- (void)otherMouseUp:(NSEvent*)event
+{
+    [self sendMouseUp:event button:otherButton(event)];
+}
+
+- (void)scrollWheel:(NSEvent*)event
+{
+    // a trackpad gives points, a mouse wheel gives steps
+    const double scale = event.hasPreciseScrollingDeltas ? 1 : 10;
+    const double x     = event.scrollingDeltaX * scale;
+    const double y     = event.scrollingDeltaY * scale;
+    if (_listener != nullptr && (x != 0 || y != 0))
+        _listener->onViewMouseScroll(x, y, modifiersFromEvent(event));
+}
+
+// the click that activates the window is also for the view
+- (BOOL)acceptsFirstMouse:(NSEvent*)event
+{
+    return YES;
+}
+
+/* Keyboard */
+
+- (BOOL)acceptsFirstResponder
+{
+    return YES;
+}
+
+- (void)pressKey:(Key::Enum)key modifiers:(const KeyModifiers&)modifiers
+{
+    _keysDown.insert(key);
+    if (_listener != nullptr)
+        _listener->onViewKeyPress(key, modifiers);
+}
+
+// A key is released once, and only if it was pressed in this view.
+- (void)releaseKey:(Key::Enum)key modifiers:(const KeyModifiers&)modifiers
+{
+    if (_keysDown.erase(key) > 0 && _listener != nullptr)
+        _listener->onViewKeyRelease(key, modifiers);
+}
+
+- (void)keyDown:(NSEvent*)event
+{
+    [self pressKey:keyFromEvent(event) modifiers:modifiersFromEvent(event)];
+}
+
+- (void)keyUp:(NSEvent*)event
+{
+    [self releaseKey:keyFromEvent(event) modifiers:modifiersFromEvent(event)];
+}
+
+// A modifier, also the other side of one that is already down.
+- (void)flagsChanged:(NSEvent*)event
+{
+    const Key::Enum    key       = keyFromKeyCode(event.keyCode);
+    const KeyModifiers modifiers = modifiersFromEvent(event);
+
+    bool down = false;
+    if (isModifierKey(key))
+        down = modifiers[keyToModifier(key)];
+    else if (key == Key::CAPS_LOCK)
+        down = event.modifierFlags & NSEventModifierFlagCapsLock;
+
+    if (!down)
+        [self releaseKey:key modifiers:modifiers];
+    else if (!_keysDown.contains(key))
+        [self pressKey:key modifiers:modifiers];
+}
+
+// who takes the focus will receive the release of the keys that are down
+- (void)releaseKeys
+{
+    while (!_keysDown.empty())
+        [self releaseKey:*_keysDown.begin()
+               modifiers:{KeyModifier::NO_MODIFIER}];
+}
+
+- (BOOL)resignFirstResponder
+{
+    [self releaseKeys];
+    return [super resignFirstResponder];
+}
+
+- (void)windowDidResignKey:(NSNotification*)notification
+{
+    if (notification.object == self.window)
+        [self releaseKeys];
 }
 
 @end
@@ -282,6 +490,7 @@ void View::show()
             position = [mNative->window cascadeTopLeftFromPoint:position];
         }
         mNative->window.contentView = view;
+        [mNative->window makeFirstResponder:view];
     }
 
     view.hidden = NO;
