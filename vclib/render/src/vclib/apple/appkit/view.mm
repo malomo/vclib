@@ -8,6 +8,7 @@
 #include <vclib/apple/detail/view.h>
 
 #include "input.h"
+#include "view.h"
 
 #include <vclib/space/core/point.h>
 
@@ -19,6 +20,8 @@
 
 using namespace vcl;
 using namespace vcl::apple::detail;
+
+static const NSNotificationName VCLCloseViewsNotification = @"VCLCloseViews";
 
 @interface VCLRenderView : NSView
 
@@ -87,6 +90,10 @@ using namespace vcl::apple::detail;
            selector:@selector(windowDidChangeOcclusionState:)
                name:NSWindowDidChangeOcclusionStateNotification
              object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self
+                                           selector:@selector(closeListener)
+                                               name:VCLCloseViewsNotification
+                                             object:nil];
     return self;
 }
 
@@ -96,6 +103,12 @@ using namespace vcl::apple::detail;
     _listener = nullptr;
     [_displayLink invalidate];
     [NSEvent removeMonitor:_keyUpMonitor];
+}
+
+- (void)closeListener
+{
+    if (_listener != nullptr)
+        _listener->onViewClose();
 }
 
 - (CALayer*)makeBackingLayer
@@ -381,6 +394,13 @@ using namespace vcl::apple::detail;
 @end
 
 namespace vcl::apple::detail {
+
+void closeViews()
+{
+    [NSNotificationCenter.defaultCenter
+        postNotificationName:VCLCloseViewsNotification
+                      object:nil];
+}
 
 struct View::Native
 {

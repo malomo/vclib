@@ -30,6 +30,11 @@ public:
 
     virtual void onViewPaint() = 0;
 
+    /**
+     * @brief The render context is going to be destroyed before the view.
+     */
+    virtual void onViewClose() = 0;
+
     virtual void onViewKeyPress(
         Key::Enum           key,
         const KeyModifiers& modifiers) = 0;

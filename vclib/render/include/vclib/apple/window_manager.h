@@ -28,7 +28,8 @@ namespace vcl::apple {
  * - Inside a window of the application: give the parent `NSView*` to the
  *   constructor, and the view fills it, or place the view returned by
  *   nativeView() (e.g. in a SwiftUI `NSViewRepresentable`).
- * - Alone: if nobody has placed the view, show() opens a window for it.
+ * - Alone: if nobody has placed the view, show() opens a window for it. A
+ *   program without an event loop of its own can use apple::Application.
  *
  * It paints when it is asked to (by update(), an input event or a new size), at
  * the next refresh of the display, and only if the view can be seen.
@@ -125,6 +126,8 @@ private:
     }
 
     void onViewPaint() override { DerivedRenderApp::WM::paint(derived()); }
+
+    void onViewClose() override { DerivedRenderApp::WM::close(derived()); }
 
     void onViewKeyPress(Key::Enum key, const KeyModifiers& modifiers) override
     {
