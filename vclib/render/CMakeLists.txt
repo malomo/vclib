@@ -154,6 +154,18 @@ if(TARGET vclib-3rd-qt)
     endif()
 endif()
 
+if(TARGET vclib-3rd-apple)
+    file(GLOB_RECURSE HEADERS_APPLE CONFIGURE_DEPENDS "include/vclib/apple/*.h")
+    list(APPEND HEADERS ${HEADERS_APPLE})
+
+    file(GLOB_RECURSE SOURCES_APPLE CONFIGURE_DEPENDS "src/vclib/apple/*.mm")
+    list(APPEND SOURCES ${SOURCES_APPLE})
+    set_source_files_properties(
+        ${SOURCES_APPLE}
+        PROPERTIES COMPILE_OPTIONS -fobjc-arc
+    )
+endif()
+
 add_library(
     ${PROJECT_NAME}
     ${HEADERS}

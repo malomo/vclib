@@ -253,6 +253,11 @@ if(VCLIB_BUILD_MODULE_RENDER)
             OFF
         )
         include(bgfx.cmake)
+
+        # Apple frameworks
+        if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
+            include(apple.cmake)
+        endif()
     endif()
 
     ### OpenGL
