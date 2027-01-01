@@ -22,6 +22,9 @@
 #ifdef VCLIB_WITH_GLFW
 #include <vclib/glfw/window_manager.h>
 #endif
+#ifdef VCLIB_WITH_APPLE
+#include <vclib/apple/window_manager.h>
+#endif
 
 #include <vclib/render/drawers/event_drawer.h>
 #include <vclib/render/drawers/plain_drawer.h>
@@ -39,6 +42,10 @@ using WMQ = vcl::qt::WidgetManager<DR>;
 #ifdef VCLIB_WITH_GLFW
 template<typename DR>
 using WMG = vcl::glfw::WindowManager<DR>;
+#endif
+#ifdef VCLIB_WITH_APPLE
+template<typename DR>
+using WMA = vcl::apple::WindowManager<DR>;
 #endif
 
 // RenderApp wants drawers with one template parameter, and EventDrawer has also
@@ -395,6 +402,10 @@ void drawersStaticAsserts()
 
 #ifdef VCLIB_WITH_GLFW
     drawersStaticAssertsWM<WMG>();
+#endif
+
+#ifdef VCLIB_WITH_APPLE
+    drawersStaticAssertsWM<WMA>();
 #endif
 }
 

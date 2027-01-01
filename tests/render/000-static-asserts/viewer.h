@@ -24,6 +24,10 @@
 #include <vclib/glfw/viewer_window.h>
 #endif
 
+#ifdef VCLIB_WITH_APPLE
+#include <vclib/apple/viewer_view.h>
+#endif
+
 void viewerStaticAsserts()
 {
     using namespace vcl;
@@ -156,6 +160,24 @@ void viewerStaticAsserts()
         MeshViewerConcept<imgui::MeshViewer&&>,
         "imgui::MeshViewer&& does not satisfy the MeshViewerConcept");
 #endif
+#endif
+
+#ifdef VCLIB_WITH_APPLE
+    static_assert(
+        ViewerConcept<apple::ViewerView>,
+        "apple::ViewerView does not satisfy the ViewerConcept");
+    static_assert(
+        ViewerConcept<const apple::ViewerView>,
+        "const apple::ViewerView does not satisfy the ViewerConcept");
+    static_assert(
+        ViewerConcept<apple::ViewerView&>,
+        "apple::ViewerView& does not satisfy the ViewerConcept");
+    static_assert(
+        ViewerConcept<const apple::ViewerView&>,
+        "const apple::ViewerView& does not satisfy the ViewerConcept");
+    static_assert(
+        ViewerConcept<apple::ViewerView&&>,
+        "apple::ViewerView&& does not satisfy the ViewerConcept");
 #endif
 }
 

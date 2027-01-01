@@ -8,7 +8,8 @@
 #ifndef VCL_TESTS_RENDER_COMMON_WINDOW_TEST_H
 #define VCL_TESTS_RENDER_COMMON_WINDOW_TEST_H
 
-// Helpers for render tests that open real window-system windows (GLFW or Qt).
+// Helpers for render tests that open real window-system windows (GLFW, Qt or
+// AppKit).
 //
 // These tests run by default when a display server is available, and exit with
 // WINDOW_TEST_SKIP_CODE (77, matching CTest SKIP_RETURN_CODE) when they cannot
@@ -91,6 +92,11 @@ inline bool shouldSkipGlfwWindowTest()
 #endif
 
     return false;
+}
+
+inline bool shouldSkipAppleWindowTest()
+{
+    return window_test_detail::shouldSkipCommon();
 }
 
 inline bool shouldSkipQtWindowTest()

@@ -15,6 +15,8 @@
 #include <vclib/qt/widget_manager.h>
 #elif defined(VCLIB_WITH_GLFW)
 #include <vclib/glfw/window_manager.h>
+#elif defined(VCLIB_WITH_APPLE)
+#include <vclib/apple/window_manager.h>
 #endif
 
 #ifdef VCLIB_WITH_QT
@@ -23,6 +25,9 @@ using WM = vcl::qt::WidgetManager<DR>;
 #elif defined(VCLIB_WITH_GLFW)
 template<typename DR>
 using WM = vcl::glfw::WindowManager<DR>;
+#elif defined(VCLIB_WITH_APPLE)
+template<typename DR>
+using WM = vcl::apple::WindowManager<DR>;
 #endif
 
 void canvasStaticAsserts()

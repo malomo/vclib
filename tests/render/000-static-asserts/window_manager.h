@@ -17,6 +17,9 @@
 #ifdef VCLIB_WITH_GLFW
 #include <vclib/glfw/window_manager.h>
 #endif
+#ifdef VCLIB_WITH_APPLE
+#include <vclib/apple/window_manager.h>
+#endif
 
 void windowManagerStaticAsserts()
 {
@@ -60,6 +63,27 @@ void windowManagerStaticAsserts()
     static_assert(
         WindowManagerConcept<glfw::WindowManager<RenderAppG>&&>,
         "glfw::WindowManager&& does not satisfy the WindowManagerConcept");
+#endif
+
+#ifdef VCLIB_WITH_APPLE
+    using RenderAppA = RenderApp<apple::WindowManager, Canvas>;
+
+    static_assert(
+        WindowManagerConcept<apple::WindowManager<RenderAppA>>,
+        "apple::WindowManager does not satisfy the WindowManagerConcept");
+    static_assert(
+        WindowManagerConcept<const apple::WindowManager<RenderAppA>>,
+        "const apple::WindowManager does not satisfy the WindowManagerConcept");
+    static_assert(
+        WindowManagerConcept<apple::WindowManager<RenderAppA>&>,
+        "apple::WindowManager& does not satisfy the WindowManagerConcept");
+    static_assert(
+        WindowManagerConcept<const apple::WindowManager<RenderAppA>&>,
+        "const apple::WindowManager& does not satisfy the "
+        "WindowManagerConcept");
+    static_assert(
+        WindowManagerConcept<apple::WindowManager<RenderAppA>&&>,
+        "apple::WindowManager&& does not satisfy the WindowManagerConcept");
 #endif
 }
 

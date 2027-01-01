@@ -23,6 +23,9 @@
 #ifdef VCLIB_WITH_GLFW
 #include <vclib/glfw/window_manager.h>
 #endif
+#ifdef VCLIB_WITH_APPLE
+#include <vclib/apple/window_manager.h>
+#endif
 
 void renderAppStaticAsserts()
 {
@@ -65,6 +68,26 @@ void renderAppStaticAsserts()
         "const RenderApp& does not satisfy the RenderAppConcept");
     static_assert(
         RenderAppConcept<RenderAppG&&>,
+        "RenderApp&& does not satisfy the RenderAppConcept");
+#endif
+
+#ifdef VCLIB_WITH_APPLE
+    using RenderAppA = RenderApp<apple::WindowManager, Canvas>;
+
+    static_assert(
+        RenderAppConcept<RenderAppA>,
+        "RenderApp does not satisfy the RenderAppConcept");
+    static_assert(
+        RenderAppConcept<const RenderAppA>,
+        "const RenderApp does not satisfy the RenderAppConcept");
+    static_assert(
+        RenderAppConcept<RenderAppA&>,
+        "RenderApp& does not satisfy the RenderAppConcept");
+    static_assert(
+        RenderAppConcept<const RenderAppA&>,
+        "const RenderApp& does not satisfy the RenderAppConcept");
+    static_assert(
+        RenderAppConcept<RenderAppA&&>,
         "RenderApp&& does not satisfy the RenderAppConcept");
 #endif
 }
