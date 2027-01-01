@@ -17,10 +17,20 @@
 #ifdef VCLIB_WITH_GLFW
 #include <vclib/glfw/viewer_window.h>
 #endif
+#ifdef VCLIB_WITH_APPLE
+#include <vclib/apple/viewer_view.h>
+#endif
 
 namespace vcl {
 
-enum class ViewerType { QT_WIDGET, QT_WINDOW, GLFW_WINDOW, HEADLESS, DEFAULT };
+enum class ViewerType {
+    QT_WIDGET,
+    QT_WINDOW,
+    GLFW_WINDOW,
+    APPLE_VIEW,
+    HEADLESS,
+    DEFAULT
+};
 
 namespace detail {
 
@@ -57,6 +67,14 @@ consteval auto viewerType()
             "ViewerWindow.");
 #endif
     }
+    else if constexpr (VwrType == ViewerType::APPLE_VIEW) {
+#ifdef VCLIB_WITH_APPLE
+        return std::type_identity<apple::ViewerView> {};
+#else
+        static_assert(
+            false, "ViewerView is available only on macOS 14, with bgfx.");
+#endif
+    }
     else if constexpr (VwrType == ViewerType::HEADLESS) {
         return std::type_identity<HeadlessViewer> {};
     }
@@ -65,6 +83,8 @@ consteval auto viewerType()
         return std::type_identity<qt::ViewerWindow> {};
 #elif defined(VCLIB_WITH_GLFW)
         return std::type_identity<glfw::ViewerWindow> {};
+#elif defined(VCLIB_WITH_APPLE)
+        return std::type_identity<apple::ViewerView> {};
 #else
         return std::type_identity<HeadlessViewer> {};
 #endif
@@ -84,6 +104,7 @@ using ViewerT = typename decltype(detail::viewerType<VwrType>())::type;
  * one of the following classes:
  * - If Qt is available, it is aliased to `vcl::qt::ViewerWindow`.
  * - Else if GLFW is available, it is aliased to `vcl::glfw::ViewerWindow`.
+ * - Else if AppKit is available, it is aliased to `vcl::apple::ViewerView`.
  * - Else, a compilation error is triggered if no window manager is available
  *   and a Viewer instance is created.
  *

@@ -15,6 +15,9 @@
 #include <vclib/glfw/application.h>
 #include <vclib/glfw/detail/window_manager_native.h>
 #endif
+#ifdef VCLIB_WITH_APPLE
+#include <vclib/apple/application.h>
+#endif
 
 #ifdef VCLIB_RENDER_BACKEND_BGFX
 #include <vclib/bgfx/context.h>
@@ -24,7 +27,7 @@
 
 namespace vcl {
 
-enum class ApplicationType { QT, GLFW, HEADLESS, DEFAULT };
+enum class ApplicationType { QT, GLFW, APPLE, HEADLESS, DEFAULT };
 
 namespace detail {
 
@@ -63,6 +66,14 @@ consteval auto toApplicationType()
             false, "GLFW is not available. Please enable GLFW support.");
 #endif
     }
+    else if constexpr (AppType == ApplicationType::APPLE) {
+#ifdef VCLIB_WITH_APPLE
+        return std::type_identity<apple::Application> {};
+#else
+        static_assert(
+            false, "AppKit is available only on macOS 14, with bgfx.");
+#endif
+    }
     else if constexpr (AppType == ApplicationType::HEADLESS) {
         return std::type_identity<HeadlessApplication> {};
     }
@@ -71,6 +82,8 @@ consteval auto toApplicationType()
         return std::type_identity<qt::Application> {};
 #elif defined(VCLIB_WITH_GLFW)
         return std::type_identity<glfw::Application> {};
+#elif defined(VCLIB_WITH_APPLE)
+        return std::type_identity<apple::Application> {};
 #else
         return std::type_identity<HeadlessApplication> {};
 #endif
@@ -91,7 +104,8 @@ using ApplicationT =
  * main event loop across different backends. For instance, when using Qt, this
  * instantiates a QApplication (with appropriate platform flags on Linux) and
  * exec() will block until the application closes.
- * For GLFW, exec() runs the event loop until all the windows are closed.
+ * For GLFW and AppKit, exec() runs the event loop until all the windows are
+ * closed.
  *
  * Example usage:
  * @code{.cpp}
@@ -106,8 +120,9 @@ using ApplicationT =
  *
  * @note You should use this Application class only if you are using the
  * default MeshViewer or other VCLib default GUI classes. If you are using a
- * specific GUI framework (like Qt or GLFW) directly, you should use the
- * corresponding application class (e.g., qt::Application or glfw::Application).
+ * specific GUI framework (like Qt, GLFW or AppKit) directly, you should use
+ * the corresponding application class (e.g., qt::Application or
+ * glfw::Application).
  */
 using Application = ApplicationT<ApplicationType::DEFAULT>;
 
